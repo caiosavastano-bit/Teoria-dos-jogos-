@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estrategista">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icone.png">
+<title>Estrategista</title>
+<style>
+:root{--fundo:#EDF2F3;--papel:#FFF;--tinta:#12232B;--suave:#52666F;--linha:#CBD6D9;--eu:#0B5C66;--eu-f:#DCECEE;--ele:#A9430F;--ele-f:#FBE8DE;--sobre:#FFF;--erro:#A3231B}
+@media(prefers-color-scheme:dark){:root{--fundo:#0E191E;--papel:#17262D;--tinta:#E6EEF0;--suave:#9DB1B8;--linha:#2C4048;--eu:#6CC5CF;--eu-f:#173A41;--ele:#F2A177;--ele-f:#43281B;--sobre:#0E191E;--erro:#FF9C92}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--fundo);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--eu);outline-offset:2px}
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px;background:var(--papel);border-bottom:1px solid var(--linha)}
+header h1{font-size:17px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;min-height:0;position:relative}
+section{position:absolute;inset:0;display:none;flex-direction:column}
+section.on{display:flex}
+.rola{flex:1;min-height:0;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+.rola>*{max-width:680px;margin-left:auto;margin-right:auto}
+nav{display:flex;background:var(--papel);border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:13px 4px;font-size:14px;color:var(--suave);border-top:3px solid transparent}
+nav button.on{color:var(--eu);font-weight:700;border-color:var(--eu)}
+.bt{padding:11px 16px;border-radius:10px;font-weight:650;background:var(--eu-f);color:var(--eu);min-height:44px}
+.bt.f{background:var(--eu);color:var(--sobre)}
+.bt.l{width:100%;margin-top:10px}
+.bt:disabled{opacity:.5}
+.bt.p{padding:6px 12px;font-size:14px;min-height:36px}
+#falas{display:flex;flex-direction:column;gap:10px}
+#falas>*{margin:0;width:fit-content;max-width:88%}
+.f-eu{align-self:flex-end;background:var(--eu);color:var(--sobre);padding:10px 14px;border-radius:16px 16px 4px 16px}
+.f-app{align-self:flex-start;background:var(--papel);border:1px solid var(--linha);padding:10px 14px;border-radius:16px 16px 16px 4px}
+.marca{align-self:center;color:var(--suave);font-size:14px;font-weight:650;margin-top:10px!important}
+.rod{border-bottom:1px solid var(--linha);padding:12px 0}.rod summary small{display:block;color:var(--suave)}
+.vazio{align-self:center;color:var(--suave);margin:auto!important;text-align:center;max-width:32ch!important}
+.vazio b{display:block;color:var(--tinta);font-size:20px;line-height:1.25;margin-bottom:8px}
+.erro{align-self:stretch;width:auto!important;max-width:none!important;color:var(--erro);border:1px solid;border-radius:10px;padding:10px 12px;font-size:14px;overflow-wrap:anywhere}
+.ctl{background:var(--papel);border-top:1px solid var(--linha);padding:12px 16px;display:grid;gap:9px}
+#ligar{justify-self:stretch;max-width:680px;width:100%;margin:auto;min-height:60px;border-radius:14px;background:var(--eu);color:var(--sobre);font-size:19px;font-weight:700;position:relative;overflow:hidden}
+#ligar i{position:absolute;left:0;bottom:0;height:5px;width:0;background:currentColor;opacity:.7}
+#ligar.on{background:var(--ele)}
+#dica{margin:0;text-align:center;font-size:14px;color:var(--suave)}
+.env{display:flex;gap:8px;max-width:680px;width:100%;margin:auto}
+.env textarea{flex:1;min-width:0;resize:none;height:46px;padding:10px 13px;border:1px solid var(--linha);border-radius:10px;background:var(--fundo)}
+.ops{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--suave);max-width:680px;width:100%;margin:auto}
+.ops label{display:flex;gap:7px;align-items:center;min-height:32px}
+details summary{cursor:pointer}
+#log{font:11px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:90px;overflow:auto;margin:4px 0 0}
+h2{font-size:18px;margin:28px auto 8px;line-height:1.25}
+.rec{background:var(--eu);color:var(--sobre);border-radius:14px;padding:18px}
+.rec p{margin:0 0 6px}.rec .g{font-size:25px;font-weight:750;line-height:1.15;margin-bottom:10px;text-wrap:balance}
+.aviso{background:var(--ele-f);color:var(--tinta);border-radius:12px;padding:13px 15px;margin-bottom:14px}
+.aviso b{color:var(--ele)}
+ul{padding-left:20px;margin:6px auto}li{margin:5px 0}
+.tab{overflow-x:auto;padding-bottom:4px}
+table{border-collapse:separate;border-spacing:5px;width:100%;table-layout:fixed}
+table.t3{min-width:440px}table.t4{min-width:540px}
+th{font-size:13.5px;line-height:1.2;font-weight:650;padding:5px 3px;overflow-wrap:anywhere;vertical-align:bottom}
+thead th{color:var(--ele)}tbody th{color:var(--eu);text-align:left;vertical-align:middle}
+td{padding:0}
+td button{width:100%;min-height:66px;border-radius:10px;background:var(--papel);border:1px solid var(--linha);display:flex;flex-direction:column;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;font-size:14px;gap:1px}
+td b{font-size:18px;color:var(--eu)}td span{color:var(--ele);font-weight:650}
+td button.nash{border:2px solid var(--tinta)}td button.esc{background:var(--eu-f)}
+.duv::after{content:'?';font-size:12px;vertical-align:super;font-weight:700}
+.leg{font-size:14px;color:var(--suave);margin-top:4px}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--linha)}
+.par :first-child{color:var(--ele)}.par.c :first-child{color:var(--eu)}
+.par small{color:var(--suave)}
+.campo{display:grid;gap:5px;margin:12px auto}
+.campo textarea,.campo select,.campo input{width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--papel);min-height:46px}
+.item{display:flex;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid var(--linha)}
+.item>button:first-child{flex:1;text-align:left;min-width:0;padding:2px 0}
+.item small{display:block;color:var(--suave)}
+.item input{width:24px;height:24px;accent-color:var(--eu);flex:none}
+dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,400px);background:var(--papel);color:var(--tinta)}
+dialog::backdrop{background:rgba(5,15,20,.55)}
+.pas{display:flex;align-items:center;gap:10px;margin:10px 0}.pas span{flex:1}.pas b{width:44px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums}
+.pas button{width:46px;height:46px;border-radius:10px;background:var(--eu-f);color:var(--eu);font-size:22px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){#ligar i{transition:width .08s linear}}
+</style>
+</head>
+<body>
+<header><h1 id="tit">Estrategista</h1><button class="bt p" id="novo">Novo caso</button></header>
+<main>
+  <section id="s-conversar" class="on">
+    <div class="rola"><div id="falas" style="min-height:100%"></div></div>
+    <div class="ctl">
+      <button class="bt" id="analisar" hidden style="max-width:680px;width:100%;margin:auto">Gerar análise</button>
+      <button id="ligar">Conversar por voz<i></i></button>
+      <p id="dica" role="status"></p>
+      <div class="env"><textarea id="txt" aria-label="Escreva a situação" placeholder="Ou escreva aqui"></textarea><button class="bt" id="enviar">Enviar</button></div>
+      <div class="ops"><label><input type="checkbox" id="inter"> Interromper (com fone)</label><details><summary>Detalhes da conexão</summary><div id="log"></div></details></div>
+    </div>
+  </section>
+  <section id="s-analise"><div class="rola" id="analise"></div></section>
+  <section id="s-casos"><div class="rola" id="casos"></div></section>
+  <section id="s-estudar"><div class="rola" id="estudar"></div></section>
+</main>
+<nav id="nav"><button data-v="conversar" class="on">Conversar</button><button data-v="analise">Análise</button><button data-v="casos">Casos</button><button data-v="estudar">Estudar</button></nav>
+<dialog id="dlg"></dialog>
+<script src="jspdf.umd.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
