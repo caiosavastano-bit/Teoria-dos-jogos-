@@ -37,7 +37,7 @@ Regras:
 - Ameaça, promessa ou compromisso só com credibilidade: diga por que o outro acreditaria.
 - Nada de mentira, fraude ou acerto com concorrente. Tema jurídico: lembrar o advogado.
 - Se o PALPITE DELE fala em ameaçar, avalie a ameaça pela AMEAÇA AVALIADA PELO CÁLCULO, não pelo ganho de executar a jogada.
-- "cartas": para cada informação que ele tem e o outro não, diga se vale mostrar, quando e como, ou guardar, e por quê. Alternativa real e boa costuma dar força quando mostrada, no momento certo e sem exagero; fraqueza (pressa, falta de caixa) se guarda. Nunca sugira inventar alternativa nem mentir.
+- "cartas": para cada informação que ele tem e o outro não, diga se vale mostrar, quando e como, ou guardar, e por quê. Alternativa real e boa costuma dar força quando mostrada, no momento certo e sem exagero; fraqueza (pressa, falta de caixa) se guarda. Se a AMEAÇA AVALIADA é crível e pesa para ele, a informação que a sustenta, como outra cotação, deve ser mostrada se ele recusar a primeira proposta: diga esse gatilho. Nunca sugira inventar alternativa nem mentir.
 - Dedução sobre o outro lado é palpite: escreva "talvez" ou "parece". Não diga "garante".
 - "confianca" nunca passa da CONFIANÇA MÁXIMA PERMITIDA. É "baixa" se houver dados faltando ou se um palpite errado em 1 ou 2 pontos mudar a escolha.
 

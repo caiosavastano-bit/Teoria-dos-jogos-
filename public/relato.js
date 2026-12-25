@@ -1,5 +1,5 @@
 // Traduz o cálculo para português. Usado na tela, no PDF e no pedido de explicação à IA.
-import { calcular, sensibilidade, folgaDominancia, avaliarAmeaca } from './motor.js';
+import { calcular, sensibilidade, folgaDominancia, avaliarAmeaca, ameacaNatural } from './motor.js';
 import { CONCEITOS } from './aulas.js';
 
 const TIPOS = {
@@ -54,7 +54,7 @@ export function relatar(jogo, nomeOutro, ameaca) {
   const frageis = s.slice(0, 5).map(x => `Se a nota ${x.lado === 'a' ? 'sua' : 'dele'} em ${E(x.i)} com ${O(x.j)} for ${nota(jogo.cel[x.i][x.j][x.lado] + x.delta)} em vez de ${nota(jogo.cel[x.i][x.j][x.lado])}, a escolha muda para ${E(x.novo)}.`);
   const fd = folgaDominancia(jogo);
   if (fd) frageis.unshift(`${E(fd.dom)} deixa de ser dominante se a sua nota em ${E(fd.i)} com ${O(fd.j)} for ${nota(jogo.cel[fd.i][fd.j].a + fd.delta)} em vez de ${nota(jogo.cel[fd.i][fd.j].a)}.`);
-  const am = avaliarAmeaca(jogo, ameaca);
+  const am = avaliarAmeaca(jogo, ameaca) || avaliarAmeaca(jogo, ameacaNatural(jogo));
   const ameacaTexto = am ? `Dizer que fará ${E(am.t)} se ele fizer ${O(am.j)}: ` + (am.crivel ? `é crível, porque cumprir vale ${nota(am.cumprir)} para você e recuar para ${E(am.s)} vale ${nota(am.recuar)}.` : `não é crível, porque cumprir vale ${nota(am.cumprir)} para você e recuar para ${E(am.s)} vale ${nota(am.recuar)}. Se ele perceber, vira blefe.`) + (am.doi ? ' E pesa para ele.' : ' Mas, pelas notas, não pesa para ele.') + ' Avisar não é o mesmo que fazer: o objetivo é ele ceder antes.' : '';
   const palpites = jogo.cel.flat().reduce((k, x) => k + (x.fa !== 'fato') + (x.fb !== 'fato'), 0), total = jogo.eu.length * jogo.outro.length * 2;
   const folga = s.length ? Math.abs(s[0].delta) : null;

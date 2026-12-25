@@ -152,6 +152,14 @@ export function avaliarAmeaca(jogo, a) {
   return { t, j, s, cumprir, recuar, crivel: cumprir > recuar, doi: doi < 0 };
 }
 
+// Sem ameaça informada: parto do resultado dos sonhos dele. Se a minha melhor resposta ali é outra jogada, avisar disso é crível.
+export function ameacaNatural(jogo) {
+  let s = 0, j = 0;
+  jogo.cel.forEach((l, i) => l.forEach((c, k) => { if (c.b > jogo.cel[s][j].b) { s = i; j = k; } }));
+  const t = calcular(jogo).minhaMR[j][0];
+  return t !== s && jogo.cel[t][j].b < jogo.cel[s][j].b ? { faco: t + 1, se_ele: j + 1, em_vez_de: s + 1 } : null;
+}
+
 // Confere e limpa o que a IA devolveu. Devolve null se não der para calcular.
 export function limparJogo(d) {
   const nomes = v => (Array.isArray(v) ? v : []).map(x => String(x?.nome ?? x ?? '').trim()).filter(Boolean).slice(0, 4);
