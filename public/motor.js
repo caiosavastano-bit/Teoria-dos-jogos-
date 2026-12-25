@@ -157,7 +157,7 @@ export function limparJogo(d) {
   const nomes = v => (Array.isArray(v) ? v : []).map(x => String(x?.nome ?? x ?? '').trim()).filter(Boolean).slice(0, 4);
   const eu = nomes(d?.minhas_estrategias), outro = nomes(d?.estrategias_dele);
   if (eu.length < 2 || outro.length < 2) return null;
-  const fonte = f => (['fato', 'estimativa', 'suposicao'].includes(f) ? f : 'suposicao');
+  const fonte = f => (['fato', 'estimativa'].includes(f) ? 'estimativa' : 'suposicao'); // "fato" só existe quando a pessoa confirma a nota na tela
   const num = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Math.max(-10, Math.min(10, Number(v))));
   const cel = eu.map(() => outro.map(() => null));
   for (const r of d.resultados || []) {

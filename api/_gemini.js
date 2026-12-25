@@ -15,7 +15,7 @@ export function corpo(req) {
 // Tenta os modelos em ordem. json=true exige resposta em JSON válido.
 export async function gerar({ sistema, conteudo, json = false, modelos = MODELOS, limite = 25000 }) {
   const relato = [];
-  for (const modelo of modelos) {
+  for (const [k, modelo] of modelos.entries()) {
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
         method: 'POST',
@@ -24,7 +24,7 @@ export async function gerar({ sistema, conteudo, json = false, modelos = MODELOS
           systemInstruction: { parts: [{ text: sistema }] }, contents: conteudo,
           generationConfig: { maxOutputTokens: 16000, ...(json ? { responseMimeType: 'application/json' } : {}) },
         }),
-        signal: AbortSignal.timeout(limite),
+        signal: AbortSignal.timeout(Array.isArray(limite) ? limite[k] ?? 15000 : limite),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { relato.push(`${modelo}: erro ${r.status}`); if (r.status === 401 || r.status === 403) break; continue; }

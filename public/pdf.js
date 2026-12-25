@@ -60,7 +60,7 @@ export function gerarPDF(caso) {
     };
     linha(['Você / ' + (d.nome_do_outro || 'Outro lado'), ...jogo.outro], true, true);
     jogo.eu.forEach((e, i) => linha([e, ...jogo.cel[i].map(c => `Você ${nota(c.a)} (${FONTE[c.fa]})\nEle ${nota(c.b)} (${FONTE[c.fb]})${c.pq ? '\n' + c.pq : ''}`)]));
-    y += 2; texto('fato = dito por você; est. = decorre do que você disse; sup. = palpite da IA.', { tam: 8.5, cor: [95, 110, 115] });
+    y += 2; texto('fato = confirmado por você; est. = decorre do que você disse; sup. = palpite da IA.', { tam: 8.5, cor: [95, 110, 115] });
     titulo('Tipo de jogo e cálculo'); texto(`${r.tipo}. ${r.tipoFrase}`); texto(r.ordem + '. Chance de novo negócio: ' + (jogo.chance == null ? 'não informada' : Math.round(jogo.chance * 100) + '%') + '.'); if (d.parecido_com) par('Modelo clássico parecido (opinião da IA)', d.parecido_com); itens(r.conta);
     titulo('Ação e reação'); itens(r.reacao.map(v => `Se ele fizer ${v.se}, faça ${v.entao} (nota ${nota(v.ganho)}).`));
     titulo('Se você se comprometer antes'); itens(r.compromisso.map(v => `Com ${v.se}, ele tende a responder ${v.entao}${v.empate ? ' (ele fica indiferente; considerei o pior para você)' : ''}. Nota sua: ${nota(v.ganho)}.`));

@@ -108,6 +108,8 @@ async function analisar() {
       if (caso === alvo) { if (voz.fase === 'on') voz.dizerAoModelo('Faltam dados para a análise. Pergunte, uma por vez: ' + (f.join(' ') || 'jogadas e ganhos de cada lado.')); else falar('app', t); }
       return;
     }
+    for (const v of [alvo.jogo, alvo.rodadas?.[alvo.rodadas.length - 1]?.jogo].filter(Boolean)) // nota já confirmada por ele continua confirmada se não mudou
+      jogo.cel.forEach((l, i) => l.forEach((c, k) => { const z = v.cel[v.eu.indexOf(jogo.eu[i])]?.[v.outro.indexOf(jogo.outro[k])]; if (z) for (const q of ['a', 'b']) if (z['f' + q] === 'fato' && z[q] === c[q]) c['f' + q] = 'fato'; }));
     const ant = alvo.rodadas?.[alvo.rodadas.length - 1], f = d.rodada_anterior || {}; // completa a rodada anterior com o que ele contou, sem apagar o que ele escreveu
     if (ant) { ant.decisao ||= f.decisao || ''; ant.aconteceu ||= f.aconteceu || ''; if (ACERTO[f.app_acertou]) ant.acerto ||= f.app_acertou; if (ant.palpite && ACERTO[f.caio_acertou]) ant.acertoMeu ||= f.caio_acertou; }
     Object.assign(alvo, { dados: d, jogo, original: structuredClone(jogo), titulo: alvo.rodadas?.length ? alvo.titulo : String(d.titulo || 'Caso').slice(0, 60), texto: null, desatualizado: false, modelo: r.modelo });
