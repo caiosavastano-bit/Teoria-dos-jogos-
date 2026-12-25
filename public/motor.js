@@ -129,6 +129,29 @@ export function sensibilidade(jogo) {
   return saida.sort((x, y) => Math.abs(x.delta) - Math.abs(y.delta));
 }
 
+// Quanto uma única nota minha, não confirmada, precisa mudar para a minha jogada deixar de ser dominante (até 4 pontos).
+export function folgaDominancia(jogo) {
+  const dom = calcular(jogo).eu.dominante; if (dom === null) return null;
+  let menor = null;
+  jogo.cel.forEach((l, i) => l.forEach((c, j) => {
+    if (c.fa === 'fato') return;
+    for (let p = 1; p <= 4 && (!menor || p < Math.abs(menor.delta)); p++) for (const s of [1, -1]) {
+      const copia = { ...jogo, cel: jogo.cel.map(x => x.map(y => ({ ...y }))) };
+      copia.cel[i][j].a += s * p;
+      if (calcular(copia).eu.dominante !== dom) { menor = { i, j, delta: s * p, dom }; return; }
+    }
+  }));
+  return menor;
+}
+
+// Ameaça: "se ele fizer j, eu faço t em vez de s". Só é crível se cumprir for melhor para mim do que recuar.
+export function avaliarAmeaca(jogo, a) {
+  const [t, j, s] = [a?.faco, a?.se_ele, a?.em_vez_de].map(x => Number(x) - 1);
+  if (!jogo.cel[t]?.[j] || !jogo.cel[s]?.[j] || t === s) return null;
+  const cumprir = jogo.cel[t][j].a, recuar = jogo.cel[s][j].a, doi = jogo.cel[t][j].b - jogo.cel[s][j].b;
+  return { t, j, s, cumprir, recuar, crivel: cumprir > recuar, doi: doi < 0 };
+}
+
 // Confere e limpa o que a IA devolveu. Devolve null se não der para calcular.
 export function limparJogo(d) {
   const nomes = v => (Array.isArray(v) ? v : []).map(x => String(x?.nome ?? x ?? '').trim()).filter(Boolean).slice(0, 4);

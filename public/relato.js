@@ -1,5 +1,5 @@
 // Traduz o cálculo para português. Usado na tela, no PDF e no pedido de explicação à IA.
-import { calcular, sensibilidade } from './motor.js';
+import { calcular, sensibilidade, folgaDominancia, avaliarAmeaca } from './motor.js';
 import { CONCEITOS } from './aulas.js';
 
 const TIPOS = {
@@ -25,7 +25,7 @@ const ORDENS = { simultaneo: 'Os dois decidem sem ver a jogada do outro', eu_pri
 const pct = x => Math.round(x * 100) + '%';
 export const nota = v => (v > 0 ? '+' : '') + String(Math.round(v * 10) / 10).replace('.', ',');
 
-export function relatar(jogo, nomeOutro) {
+export function relatar(jogo, nomeOutro, ameaca) {
   const c = calcular(jogo), E = i => `"${jogo.eu[i]}"`, O = j => `"${jogo.outro[j]}"`, ele = nomeOutro || 'O outro lado';
   const [tipo, tipoFrase, conceito] = TIPOS[c.tipo];
   const conta = [];
@@ -52,9 +52,29 @@ export function relatar(jogo, nomeOutro) {
   const compromisso = c.seEuPrimeiro.map(x => ({ se: E(x.i), entao: O(x.j), ganho: x.a, empate: x.empate }));
   const s = sensibilidade(jogo);
   const frageis = s.slice(0, 5).map(x => `Se a nota ${x.lado === 'a' ? 'sua' : 'dele'} em ${E(x.i)} com ${O(x.j)} for ${nota(jogo.cel[x.i][x.j][x.lado] + x.delta)} em vez de ${nota(jogo.cel[x.i][x.j][x.lado])}, a escolha muda para ${E(x.novo)}.`);
+  const fd = folgaDominancia(jogo);
+  if (fd) frageis.unshift(`${E(fd.dom)} deixa de ser dominante se a sua nota em ${E(fd.i)} com ${O(fd.j)} for ${nota(jogo.cel[fd.i][fd.j].a + fd.delta)} em vez de ${nota(jogo.cel[fd.i][fd.j].a)}.`);
+  const am = avaliarAmeaca(jogo, ameaca);
+  const ameacaTexto = am ? `Dizer que fará ${E(am.t)} se ele fizer ${O(am.j)}: ` + (am.crivel ? `é crível, porque cumprir vale ${nota(am.cumprir)} para você e recuar para ${E(am.s)} vale ${nota(am.recuar)}.` : `não é crível, porque cumprir vale ${nota(am.cumprir)} para você e recuar para ${E(am.s)} vale ${nota(am.recuar)}. Se ele perceber, vira blefe.`) + (am.doi ? ' E pesa para ele.' : ' Mas, pelas notas, não pesa para ele.') + ' Avisar não é o mesmo que fazer: o objetivo é ele ceder antes.' : '';
+  const palpites = jogo.cel.flat().reduce((k, x) => k + (x.fa !== 'fato') + (x.fb !== 'fato'), 0), total = jogo.eu.length * jogo.outro.length * 2;
+  const folga = s.length ? Math.abs(s[0].delta) : null;
   const rec = { nome: jogo.eu[c.rec.i], regra: REGRAS[c.rec.regra], alerta: c.rec.alternativa !== undefined ? `Pelas chances que você deu às jogadas dele, a melhor aposta seria ${E(c.rec.alternativa)}. Vale checar esse palpite.` : '' };
   const conceitos = [...new Set([conceito, ...(jogo.repete === 'sim' ? ['repetido'] : []), ...(jogo.ordem === 'eu_primeiro' ? ['stackelberg'] : jogo.ordem === 'ele_primeiro' ? ['retroativa'] : [])])];
-  return { c, tipo, tipoFrase, ordem: ORDENS[jogo.ordem], conta, reacao, compromisso, frageis, rec, conceitos };
+  return { ameacaTexto, palpites, total, folga, folgaDom: fd ? Math.abs(fd.delta) : null, c, tipo, tipoFrase, ordem: ORDENS[jogo.ordem], conta, reacao, compromisso, frageis, rec, conceitos };
+}
+
+// A confiança tem um teto calculado: a IA pode baixar, nunca subir.
+export function confiancaDe(r, d, x) {
+  const NIVEL = ['baixa', 'média', 'alta'], motivos = []; let teto = 2;
+  const limita = (n, m) => { teto = Math.min(teto, n); motivos.push(m); }, faltam = d.faltam?.length || 0;
+  if (faltam) limita(faltam > 1 ? 0 : 1, faltam > 1 ? `faltam ${faltam} respostas` : 'falta uma resposta');
+  if (r.folga !== null && r.folga <= 2) limita(0, `basta uma nota mudar ${r.folga} ${r.folga > 1 ? 'pontos' : 'ponto'} para a escolha ser outra`);
+  else if (r.folga !== null) limita(1, `uma nota errada em ${r.folga} pontos muda a escolha`);
+  if (r.folgaDom !== null && r.folgaDom <= 3) limita(1, `a dominância some se uma nota mudar ${r.folgaDom} ${r.folgaDom > 1 ? 'pontos' : 'ponto'}`);
+  if (r.palpites * 2 > r.total) limita(1, `${r.palpites} das ${r.total} notas são palpite`);
+  const ia = NIVEL.indexOf(String(x?.confianca || '').replace('media', 'média')), n = ia < 0 ? teto : Math.min(teto, ia);
+  const m = motivos.length ? motivos.join('; ') + '.' : '';
+  return { nivel: NIVEL[n], motivo: (m ? m[0].toUpperCase() + m.slice(1) : '') + (ia >= 0 && ia < teto && x.confianca_motivo ? ' ' + x.confianca_motivo : '') || x?.confianca_motivo || '' };
 }
 
 export const conceitosDe = (r, extras) => [...new Set([...r.conceitos, ...(extras || [])])].filter(k => CONCEITOS[k]).slice(0, 5);
@@ -67,6 +87,8 @@ export function resumoParaIA(d, jogo, r) {
     `CÁLCULO: ${r.tipo}. ${r.tipoFrase} ${r.ordem}.`, ...r.conta.map(x => '- ' + x),
     'MELHOR RESPOSTA:', ...r.reacao.map(x => `- se ele fizer ${x.se}, você faz ${x.entao} (${x.ganho})`),
     'SE VOCÊ SE COMPROMETER:', ...r.compromisso.map(x => `- com ${x.se}, ele responde ${x.entao} (você fica com ${x.ganho})`),
+    `AMEAÇA AVALIADA PELO CÁLCULO: ${r.ameacaTexto || 'nenhuma identificada'}`,
+    `CONFIANÇA MÁXIMA PERMITIDA: ${confiancaDe(r, d).nivel}. ${confiancaDe(r, d).motivo}`,
     `RECOMENDAÇÃO DO CÁLCULO: "${r.rec.nome}". ${r.rec.regra} ${r.rec.alerta}`,
     `PALPITES FRÁGEIS: ${r.frageis.join(' ') || 'nenhuma nota não confirmada, sozinha, muda a escolha com variação de até 4 pontos'}`,
   ].join('\n');
@@ -77,7 +99,7 @@ export const textoPalpite = p => (p ? [p.outro && `ele vai: ${p.outro}`, p.eu &&
 // Memória das rodadas: a última vai completa, as outras resumidas
 export function resumoRodadas(rodadas) {
   return (rodadas || []).map((r, k, v) => [
-    `=== RODADA ${k + 1} ===`, k === v.length - 1 ? resumoParaIA(r.dados, r.jogo, relatar(r.jogo, r.dados.nome_do_outro)) : `SITUAÇÃO: ${r.dados.situacao}\nRECOMENDAÇÃO: ${relatar(r.jogo, r.dados.nome_do_outro).rec.nome}`,
+    `=== RODADA ${k + 1} ===`, k === v.length - 1 ? resumoParaIA(r.dados, r.jogo, relatar(r.jogo, r.dados.nome_do_outro, r.dados.ameaca)) : `SITUAÇÃO: ${r.dados.situacao}\nRECOMENDAÇÃO: ${relatar(r.jogo, r.dados.nome_do_outro, r.dados.ameaca).rec.nome}`,
     `PREVISÃO DO APP: ${r.texto?.previsao?.texto || 'não houve'}`, `PALPITE DE CAIO: ${textoPalpite(r.palpite) || 'não deu'}`, `O QUE CAIO DECIDIU: ${r.decisao || 'não informado'}`, `O QUE ACONTECEU: ${r.aconteceu || 'não informado'}`,
   ].join('\n')).join('\n\n');
 }

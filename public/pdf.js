@@ -1,5 +1,5 @@
 // Gera o PDF do caso no próprio celular. Nada é enviado a servidor.
-import { relatar, conceitosDe, nota, textoPalpite, ACERTO as CERTO } from './relato.js';
+import { relatar, conceitosDe, confiancaDe, nota, textoPalpite, ACERTO as CERTO } from './relato.js';
 import { referencia } from './aulas.js';
 const limpa = t => String(t ?? '').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, '-').replace(/…/g, '...').replace(/\u00a0/g, ' ').replace(/[^\n\x20-\x7e\xa1-\xff]/g, '');
 export const dataBR = t => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -33,14 +33,15 @@ export function gerarPDF(caso) {
   (caso.rodadas || []).forEach((r, k) => { titulo(`Rodada ${k + 1}, em ${dataBR(r.data)}`); texto(r.dados.situacao); par('Melhor jogada pela conta', relatar(r.jogo, r.dados.nome_do_outro).rec.nome); fecho(r); });
   if (caso.rodadas?.length) titulo(`Rodada ${n0}, atual`);
   if (d && jogo) {
-    const r = relatar(jogo, d.nome_do_outro), x = caso.texto;
+    const r = relatar(jogo, d.nome_do_outro, d.ameaca), x = caso.texto;
     if (d.o_que_mudou?.length && caso.rodadas?.length) { texto('O que mudou desde a rodada anterior', { neg: true }); itens(d.o_que_mudou); }
     if (d.faltam?.length) { titulo('Rascunho: dados que faltam'); itens(d.faltam); }
     titulo('Recomendação'); texto(r.rec.nome, { tam: 14, neg: true }); texto(r.rec.regra); texto(r.rec.alerta);
     if (x) {
       if (caso.desatualizado) texto('Atenção: as notas foram alteradas depois que este texto foi escrito.', { neg: true, cor: [170, 60, 15] });
-      texto(x.recomendacao); texto(x.porque); par('Confiança', [x.confianca, x.confianca_motivo].filter(Boolean).join('. '));
+      texto(x.recomendacao); texto(x.porque); { const c = confiancaDe(r, d, x); par('Confiança', c.nivel + '. ' + c.motivo); }
       if (x.como_fazer?.length) { titulo('Como fazer'); itens(x.como_fazer); }
+      if (x.cartas?.length) { titulo('Suas cartas: mostrar ou guardar'); itens(x.cartas); }
       if (x.riscos?.length) { titulo('Riscos'); itens(x.riscos); }
       if (x.premissas?.length) { titulo('Premissas'); itens(x.premissas); }
       if (x.ressalva) par('Ressalva', x.ressalva);
@@ -63,6 +64,7 @@ export function gerarPDF(caso) {
     titulo('Tipo de jogo e cálculo'); texto(`${r.tipo}. ${r.tipoFrase}`); texto(r.ordem + '. Chance de novo negócio: ' + (jogo.chance == null ? 'não informada' : Math.round(jogo.chance * 100) + '%') + '.'); if (d.parecido_com) par('Modelo clássico parecido (opinião da IA)', d.parecido_com); itens(r.conta);
     titulo('Ação e reação'); itens(r.reacao.map(v => `Se ele fizer ${v.se}, faça ${v.entao} (nota ${nota(v.ganho)}).`));
     titulo('Se você se comprometer antes'); itens(r.compromisso.map(v => `Com ${v.se}, ele tende a responder ${v.entao}${v.empate ? ' (ele fica indiferente; considerei o pior para você)' : ''}. Nota sua: ${nota(v.ganho)}.`));
+    if (r.ameacaTexto) { titulo('Sua ameaça'); texto(r.ameacaTexto); }
     titulo('Palpites que mudam a escolha'); r.frageis.length ? itens(r.frageis) : texto('Nenhuma nota não confirmada, sozinha, muda a escolha com variação de até 4 pontos.');
     titulo('Para estudar'); itens(conceitosDe(r, d.conceitos).map(k => { const c = referencia(k); return `${c.nome}: ${c.frase} ${c.texto}.`; }));
   }

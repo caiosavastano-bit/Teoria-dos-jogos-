@@ -1,5 +1,5 @@
 import { limparJogo } from './motor.js';
-import { relatar, conceitosDe, resumoParaIA, nota, resumoRodadas, textoPalpite, ACERTO } from './relato.js';
+import { relatar, conceitosDe, resumoParaIA, nota, resumoRodadas, confiancaDe, textoPalpite, ACERTO } from './relato.js';
 import { AULAS, CONCEITOS, referencia } from './aulas.js';
 import { CASO, ESTUDO } from './instrucoes.js';
 import { Voz } from './voz.js';
@@ -46,7 +46,7 @@ const falasAgora = () => caso.falas.slice(caso.inicio || 0);
 const conversaTexto = lim => falasAgora().map(f => `${f.q === 'eu' ? 'CAIO' : 'APP'}: ${f.t}`).join('\n').slice(-lim);
 function contexto() {
   if (caso.modo === 'estudo') return `TEMA ESCOLHIDO: ${caso.titulo}\nAULAS:\n${AULAS.map((a, i) => `${i + 1}. ${a[0]}`).join('\n')}\nCONCEITOS:\n${Object.keys(CONCEITOS).map(k => { const c = referencia(k); return `${c.nome}: ${c.texto}`; }).join('\n')}`;
-  return [caso.jogo && `ANÁLISE JÁ FEITA DESTA RODADA (${nRodada(caso)}):\n` + resumoParaIA(caso.dados, caso.jogo, relatar(caso.jogo, caso.dados.nome_do_outro)),
+  return [caso.jogo && `ANÁLISE JÁ FEITA DESTA RODADA (${nRodada(caso)}):\n` + resumoParaIA(caso.dados, caso.jogo, relatar(caso.jogo, caso.dados.nome_do_outro, caso.dados.ameaca)),
     caso.rodadas?.length && `ESTAMOS NA RODADA ${nRodada(caso)}. RODADAS ANTERIORES:\n` + resumoRodadas(caso.rodadas)].filter(Boolean).join('\n\n');
 }
 const scr = () => { const r = $('falas').parentElement; r.scrollTop = r.scrollHeight; };
@@ -120,7 +120,7 @@ async function analisar() {
 async function explicar(alvo = caso) {
   const marca = JSON.stringify(alvo.jogo);
   try {
-    const r = await api('analisar', { etapa: 'explicar', resumo: resumoParaIA(alvo.dados, alvo.jogo, relatar(alvo.jogo, alvo.dados.nome_do_outro)) + `\nPALPITE DELE: ${textoPalpite(alvo.palpite) || 'não deu'}` + (alvo.rodadas?.length ? '\n\nRODADAS ANTERIORES (memória do caso):\n' + resumoRodadas(alvo.rodadas) : '') });
+    const r = await api('analisar', { etapa: 'explicar', resumo: resumoParaIA(alvo.dados, alvo.jogo, relatar(alvo.jogo, alvo.dados.nome_do_outro, alvo.dados.ameaca)) + `\nPALPITE DELE: ${textoPalpite(alvo.palpite) || 'não deu'}` + (alvo.rodadas?.length ? '\n\nRODADAS ANTERIORES (memória do caso):\n' + resumoRodadas(alvo.rodadas) : '') });
     alvo.texto = r.dados; alvo.textoDe = marca; if (r.dados.confianca === 'media') r.dados.confianca = 'média'; alvo.desatualizado = marca !== JSON.stringify(alvo.jogo); alvo.erroTexto = '';
     if (!String(alvo.modelo || '').includes(r.modelo)) alvo.modelo = [alvo.modelo, r.modelo].filter(Boolean).join(', ');
     if (caso === alvo && voz.fase === 'on') voz.dizerAoModelo('RESULTADO DA ANÁLISE, já na tela. Explique em até 3 frases:\n' + (r.dados.voz || r.dados.recomendacao) + '\n\n' + contexto());
@@ -160,7 +160,7 @@ function desenharAnalise() {
     o.texto?.previsao?.texto && placar(o, 'acerto', 'A previsão do app acertou?'), o.palpite && placar(o, 'acertoMeu', 'O seu palpite acertou?')].filter(Boolean);
   const antes = caso.rodadas?.length ? [h('h2', 'Rodadas anteriores'), ...caso.rodadas.map((o, k) => h('details.rod', h('summary', h('b', `Rodada ${k + 1}: `), relatar(o.jogo, o.dados.nome_do_outro).rec.nome, h('small', o.aconteceu ? 'Aconteceu: ' + o.aconteceu : 'Falta registrar o que aconteceu')), h('p', o.dados.situacao), ...fecho(o)))] : [];
   if (!j) return raiz.replaceChildren(h('p.vazio', { style: `margin-top:${antes.length ? 8 : 30}vh!important` }, h('b', antes.length ? `Rodada ${nRodada(caso)} sem análise ainda` : 'Nenhuma análise ainda'), antes.length ? 'Conte em Conversar o que aconteceu e toque em Gerar análise.' : 'Conte a situação em Conversar e toque em Gerar análise.'), ...antes);
-  const r = relatar(j, d.nome_do_outro), x = caso.texto, ele = d.nome_do_outro || 'Ele';
+  const r = relatar(j, d.nome_do_outro, d.ameaca), x = caso.texto, conf = confiancaDe(r, d, x), ele = d.nome_do_outro || 'Ele';
   const num = (v, f) => h(f === 'fato' ? 'i' : 'i.duv', { style: 'font-style:normal' }, nota(v));
   const tab = h('table.t' + j.outro.length,
     h('thead', h('tr', h('th', ''), j.outro.map(o => h('th', { scope: 'col' }, o)))),
@@ -178,7 +178,7 @@ function desenharAnalise() {
     caso.palpite && h('p', h('b', 'Seu palpite: '), textoPalpite(caso.palpite) + '. ', x?.sobre_palpite || ''),
     caso.desatualizado || caso.erroTexto ? h('div.aviso', { style: 'margin-top:14px' }, caso.erroTexto || 'Você mudou o jogo. A conta já foi refeita, mas o texto abaixo é o antigo. ', h('button.bt.p', { onclick: async e => { e.target.disabled = true; e.target.textContent = 'Escrevendo...'; await explicar(); } }, 'Reescrever o texto')) : null,
     !x && !caso.erroTexto && ocupado ? h('p.leg', 'Escrevendo a explicação...') : null,
-    ...(x ? [h('p', x.porque || ''), h('p', h('b', `Confiança ${x.confianca || 'não informada'}. `), x.confianca_motivo || ''), x.ressalva && h('p', h('b', 'Ressalva: '), x.ressalva), ...bloco('Como fazer', x.como_fazer), ...bloco('Riscos', x.riscos)] : []),
+    ...(x ? [h('p', x.porque || ''), h('p', h('b', `Confiança ${conf.nivel}. `), conf.motivo), x.ressalva && h('p', h('b', 'Ressalva: '), x.ressalva), ...bloco('Como fazer', x.como_fazer), ...bloco('Suas cartas: mostrar ou guardar', x.cartas), ...bloco('Riscos', x.riscos)] : []),
     h('h2', 'Tabela do jogo'), h('div.tab', tab),
     h('p.leg', `Número de cima é seu, o de baixo é de: ${ele}. Notas de -10 a 10. O "?" marca palpite não confirmado. Borda escura é ponto estável. Toque para ajustar e a conta refaz.`),
     h('button.bt.p', { hidden: JSON.stringify(j) === JSON.stringify(caso.original), onclick: () => { caso.jogo = structuredClone(caso.original); mudou(); } }, 'Voltar ao original'),
@@ -186,6 +186,7 @@ function desenharAnalise() {
     h('h2', 'Ação e reação'), ...r.reacao.map(v => h('div.par', h('span', 'Se ele fizer ' + v.se), h('span', h('b', v.entao), ' ', h('small', 'nota ' + nota(v.ganho))))),
     h('h2', 'E se eu me comprometer antes?'), ...r.compromisso.map(v => h('div.par.c', h('span', 'Você crava ' + v.se), h('span', 'Ele tende a ', h('b', v.entao), ' ', h('small', 'nota sua ' + nota(v.ganho))))),
     h('p.leg', 'Só vale se ele acreditar que você não volta atrás.'),
+    r.ameacaTexto && h('h2', 'Sua ameaça'), r.ameacaTexto && h('p', r.ameacaTexto),
     h('h2', 'Mude as condições'),
     sel('Quem joga primeiro?', 'ordem', [['indefinido', 'Não sei'], ['simultaneo', 'Ao mesmo tempo'], ['eu_primeiro', 'Eu'], ['ele_primeiro', 'O outro lado']]),
     sel('O jogo se repete?', 'repete', [['indefinido', 'Não sei'], ['nao', 'É uma vez só'], ['sim', 'Vamos negociar de novo']]),
